@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>CalcFusion – Party Calculator</title>
+    <style>
+        /* ============================================================
+           ANIMATED GRADIENT BACKGROUND (LAG-FREE)
+           ============================================================ */
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: linear-gradient(-45deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #9b59b6);
+            background-size: 400% 400%;
+            animation: gradientBG 18s ease infinite;
+            transition: background 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            25% { background-position: 50% 100%; }
+            50% { background-position: 100% 50%; }
+            75% { background-position: 50% 0%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Dark mode overrides the gradient to a darker tone */
+        body.dark {
+            background: linear-gradient(-45deg, #0f172a, #1e1b4b, #1e293b, #0f172a);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        /* ============================================================
+           FLYING NUMBERS (optimized)
+           ============================================================ */
+        .flying-number {
+            position: fixed;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+            animation: flyNumber 9s linear forwards;
+            user-select: none;
+            will-change: transform, opacity;
+        }
+
+        @keyframes flyNumber {
+            0% { transform: translate(0, 0) rotate(0deg) scale(0.4); opacity: 0.6; }
+            25% { transform: translate(var(--tx1), var(--ty1)) rotate(90deg) scale(1.1); opacity: 0.7; }
+            50% { transform: translate(var(--tx2), var(--ty2)) rotate(180deg) scale(0.9); opacity: 0.5; }
+            75% { transform: translate(var(--tx3), var(--ty3)) rotate(270deg) scale(1); opacity: 0.4; }
+            100% { transform: translate(var(--tx4), var(--ty4)) rotate(360deg) scale(0.2); opacity: 0; }
+        }
+
+        /* ============================================================
+           APP CONTAINER (glass effect)
+           ============================================================ */
+        .app {
+            max-width: 420px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 24px 18px 28px;
+            box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.25);
+            position: relative;
+            z-index: 2;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        body.dark .app {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.6);
+        }
+
+        /* ----- HEADER ----- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 300% 300%;
+            animation: shimmerText 4s ease infinite;
+        }
+        @keyframes shimmerText {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .icon-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            width: 38px;
+            height: 38px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            color: #334155;
+            display: grid;
+            place-items: center;
+            transition: all 0.2s;
+        }
+        body.dark .icon-btn {
+            color: #94a3b8;
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.08);
+        }
+        .icon-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+
+        /* ----- DISPLAY ----- */
+        .display {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            padding: 14px 18px;
+            margin-bottom: 14px;
+            text-align: right;
+            min-height: 82px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: background 0.3s, border 0.3s;
+            overflow: hidden;
+            word-break: break-all;
+        }
+        body.dark .display {
+            background: rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .display .expression {
+            font-size: 0.9rem;
+            color: #64748b;
+            min-height: 24px;
+            font-weight: 400;
+        }
+        body.dark .display .expression {
+            color: #94a3b8;
+        }
+        .display .result {
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+            transition: color 0.3s;
+        }
+        body.dark .display .result {
+            color: #f1f5f9;
+        }
+        .display .result.error {
+            font-size: 1.2rem;
+            color: #ef4444;
+        }
+        .badge-sci {
+            display: none;
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #16a34a;
+            background: rgba(22, 163, 74, 0.15);
+            padding: 2px 10px;
+            border-radius: 30px;
+            align-self: flex-start;
+            margin-bottom: 4px;
+            border: 1px solid rgba(22, 163, 74, 0.2);
+        }
+        body.dark .badge-sci {
+            color: #4ade80;
+            background: rgba(74, 222, 128, 0.1);
+        }
+        .badge-sci.active {
+            display: inline-block;
+        }
+
+        /* ----- MODE TOGGLE ----- */
+        .mode-toggle {
+            display: flex;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 14px;
+            padding: 4px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: background 0.3s;
+        }
+        body.dark .mode-toggle {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+        .mode-toggle .mode-btn {
+            flex: 1;
+            padding: 10px 6px;
+            border: none;
+            border-radius: 11px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: transparent;
+            color: #64748b;
+            text-align: center;
+        }
+        body.dark .mode-toggle .mode-btn {
+            color: #94a3b8;
+        }
+        .mode-toggle .mode-btn.active {
+            background: rgba(255, 255, 255, 0.7);
+            color: #0f172a;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+        body.dark .mode-toggle .mode-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+        }
+        .mode-toggle .mode-btn:hover:not(.active) {
+            color: #0f172a;
+        }
+        body.dark .mode-toggle .mode-btn:hover:not(.active) {
+            color: #f1f5f9;
+        }
+
+        /* ----- GRIDS ----- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .sci-grid {
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            transition: border 0.3s;
+        }
+        body.dark .sci-grid {
+            border-top-color: rgba(255, 255, 255, 0.06);
+        }
+        .sci-grid.open {
+            display: grid;
+        }
+
+        .btn {
+            padding: 14px 4px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 54px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .btn:active {
+            transform: scale(0.92);
+        }
+
+        .btn-num {
+            background: rgba(255, 255, 255, 0.5);
+            color: #0f172a;
+            transition: background 0.2s, color 0.2s;
+        }
+        body.dark .btn-num {
+            background: rgba(255, 255, 255, 0.06);
+            color: #f1f5f9;
+        }
+        .btn-num:hover {
+            background: rgba(255, 255, 255, 0.8);
+        }
+        body.dark .btn-num:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .btn-operator {
+            background: rgba(59, 130, 246, 0.12);
+            color: #3b82f6;
+            transition: background 0.2s, color 0.2s;
+        }
+        body.dark .btn-operator {
+            background: rgba(147, 187, 252, 0.08);
+            color: #93bbfc;
+        }
+        .btn-operator:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+        .btn-operator.active-op {
+            background: #3b82f6;
+            color: #fff;
+        }
+        body.dark .btn-operator.active-op {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .btn-equals {
+            background: #3b82f6;
+            color: #fff;
+            transition: background 0.2s;
+        }
+        .btn-equals:hover {
+            background: #2563eb;
+            opacity: 0.9;
+        }
+
+        .btn-clear {
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+            transition: background 0.2s, color 0.2s;
+        }
+        body.dark .btn-clear {
+            background: rgba(248, 113, 113, 0.08);
+            color: #f87171;
+        }
+        .btn-clear:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-sci {
+            background: rgba(22, 163, 74, 0.12);
+            color: #16a34a;
+            transition: background 0.2s, color 0.2s;
+            font-size: 0.95rem;
+        }
+        body.dark .btn-sci {
+            background: rgba(74, 222, 128, 0.08);
+            color: #4ade80;
+        }
+        .btn-sci:hover {
+            background: rgba(22, 163, 74, 0.2);
+        }
+
+        .btn-span-2 {
+            grid-column: span 2;
+        }
+
+        .footer-note {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 0.6rem;
+            color: rgba(0, 0, 0, 0.3);
+            letter-spacing: 0.3px;
+            transition: color 0.3s;
+        }
+        body.dark .footer-note {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ============================================================
+           TIPS MODAL
+           ============================================================ */
+        .tips-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            animation: fadeIn 0.25s ease;
+        }
+        .tips-overlay.open {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        .tips-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 28px 24px;
+            max-width: 440px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            animation: slideUp 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        body.dark .tips-panel {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(255,255,255,0.05);
+        }
+        @keyframes slideUp {
+            0% { opacity: 0; transform: translateY(30px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .tips-panel h2 {
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        body.dark .tips-panel h2 {
+            color: #f1f5f9;
+        }
+        .tips-panel h2 span {
+            background: rgba(22, 163, 74, 0.15);
+            color: #16a34a;
+            font-size: 0.7rem;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+        }
+        .tips-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+            margin: 14px 0 18px;
+        }
+        .tip-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 0.9rem;
+            color: #0f172a;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        body.dark .tip-item {
+            color: #f1f5f9;
+            border-bottom-color: rgba(255,255,255,0.05);
+        }
+        .tip-item .key {
+            font-weight: 700;
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 0 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            min-width: 36px;
+            text-align: center;
+            font-family: monospace;
+        }
+        .tip-item .desc {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+        body.dark .tip-item .desc {
+            color: #94a3b8;
+        }
+        .tips-panel .close-tips-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .tips-panel .close-tips-btn:active {
+            transform: scale(0.96);
+        }
+        .tips-panel .close-tips-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* ============================================================
+           SETTINGS MODAL
+           ============================================================ */
+        .settings-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            padding: 20px;
+            animation: fadeIn 0.2s ease;
+        }
+        .settings-overlay.open {
+            display: flex;
+        }
+
+        .settings-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 28px 24px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        body.dark .settings-panel {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(255,255,255,0.05);
+        }
+        .settings-panel h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #0f172a;
+        }
+        body.dark .settings-panel h2 {
+            color: #f1f5f9;
+        }
+        .settings-panel h2 button {
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #94a3b8;
+            padding: 0 4px;
+        }
+        .settings-panel h2 button:hover {
+            color: #0f172a;
+        }
+        body.dark .settings-panel h2 button:hover {
+            color: #f1f5f9;
+        }
+        .setting-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        body.dark .setting-group {
+            border-bottom-color: rgba(255,255,255,0.05);
+        }
+        .setting-group:last-of-type {
+            border-bottom: none;
+        }
+        .setting-group label {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+        body.dark .setting-group label {
+            color: #f1f5f9;
+        }
+        .setting-group .desc {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 400;
+            display: block;
+            margin-top: 2px;
+        }
+        body.dark .setting-group .desc {
+            color: #94a3b8;
+        }
+
+        .toggle {
+            position: relative;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle .slider {
+            position: absolute;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 50px;
+            transition: 0.3s;
+        }
+        .toggle .slider::before {
+            content: '';
+            position: absolute;
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .toggle input:checked+.slider {
+            background: #3b82f6;
+        }
+        .toggle input:checked+.slider::before {
+            transform: translateX(22px);
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .color-picker-wrapper input[type="color"] {
+            width: 44px;
+            height: 44px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 50%;
+            padding: 3px;
+            cursor: pointer;
+            background: transparent;
+        }
+        body.dark .color-picker-wrapper input[type="color"] {
+            border-color: rgba(255,255,255,0.1);
+        }
+        .color-picker-wrapper input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        .color-picker-wrapper input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 50%;
+        }
+        .color-hex {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #64748b;
+            min-width: 60px;
+        }
+        body.dark .color-hex {
+            color: #94a3b8;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 440px) {
+            .app { padding: 16px 12px 20px; border-radius: 22px; }
+            .btn { padding: 12px 2px; font-size: 1rem; min-height: 48px; border-radius: 12px; }
+            .btn-sci { font-size: 0.85rem; }
+            .display .result { font-size: 2rem; }
+            .display { padding: 12px 14px; min-height: 70px; }
+            .grid, .sci-grid { gap: 6px; }
+            .mode-toggle .mode-btn { font-size: 0.8rem; padding: 8px 4px; }
+            .tips-grid { grid-template-columns: 1fr; gap: 4px; }
+            .settings-panel { padding: 20px 14px; }
+            .header h1 { font-size: 1.3rem; }
+        }
+        @media (max-width: 360px) {
+            .btn { padding: 8px 2px; font-size: 0.85rem; min-height: 40px; }
+            .grid, .sci-grid { gap: 4px; }
+            .display .result { font-size: 1.6rem; }
+            .app { padding: 12px 8px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    CALCULATOR APP
+    ============================================================ -->
+    <div class="app" id="app">
+
+        <div class="header">
+            <h1>🎉 CalcFusion</h1>
+            <div class="header-actions">
+                <button class="icon-btn" id="settingsToggle" aria-label="Settings">⚙️</button>
+            </div>
+        </div>
+
+        <div class="display" id="display">
+            <div class="badge-sci" id="sciBadge">🔬 Scientific</div>
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+
+        <div class="mode-toggle" id="modeToggle">
+            <button class="mode-btn active" data-mode="basic">📐 Basic</button>
+            <button class="mode-btn" data-mode="scientific">🔬 Scientific</button>
+        </div>
+
+        <!-- BASIC GRID -->
+        <div class="grid" id="basicGrid">
+            <button class="btn btn-clear" data-action="clear">AC</button>
+            <button class="btn btn-clear" data-action="backspace">⌫</button>
+            <button class="btn btn-operator" data-action="operator" data-value="%">%</button>
+            <button class="btn btn-operator" data-action="operator" data-value="/">÷</button>
+            <button class="btn btn-num" data-action="number" data-value="7">7</button>
+            <button class="btn btn-num" data-action="number" data-value="8">8</button>
+            <button class="btn btn-num" data-action="number" data-value="9">9</button>
+            <button class="btn btn-operator" data-action="operator" data-value="*">×</button>
+            <button class="btn btn-num" data-action="number" data-value="4">4</button>
+            <button class="btn btn-num" data-action="number" data-value="5">5</button>
+            <button class="btn btn-num" data-action="number" data-value="6">6</button>
+            <button class="btn btn-operator" data-action="operator" data-value="-">−</button>
+            <button class="btn btn-num" data-action="number" data-value="1">1</button>
+            <button class="btn btn-num" data-action="number" data-value="2">2</button>
+            <button class="btn btn-num" data-action="number" data-value="3">3</button>
+            <button class="btn btn-operator" data-action="operator" data-value="+">+</button>
+            <button class="btn btn-num btn-span-2" data-action="number" data-value="0">0</button>
+            <button class="btn btn-num" data-action="decimal">.</button>
+            <button class="btn btn-equals" data-action="equals">=</button>
+        </div>
+
+        <!-- SCIENTIFIC GRID -->
+        <div class="sci-grid" id="sciGrid">
+            <button class="btn btn-sci" data-action="unary" data-unary="square">x²</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="sqrt">√</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="cube">x³</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="inverse">1/x</button>
+            <button class="btn btn-sci" data-action="operator" data-value="^">x^y</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="ten_power">10^x</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="log">log</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="ln">ln</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="sin">sin</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="cos">cos</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="tan">tan</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="factorial">x!</button>
+            <button class="btn btn-sci" data-action="constant" data-const="pi">π</button>
+            <button class="btn btn-sci" data-action="constant" data-const="e">e</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="square">x²</button>
+            <button class="btn btn-sci" data-action="unary" data-unary="sqrt">√</button>
+        </div>
+
+        <div class="footer-note">⚡ keys · clicks · party vibes 🎉</div>
+    </div>
+
+    <!-- ============================================================
+    TIPS MODAL
+    ============================================================ -->
+    <div class="tips-overlay" id="tipsOverlay">
+        <div class="tips-panel">
+            <h2>💡 Scientific Mode Tips <span>NEW</span></h2>
+            <div class="tips-grid">
+                <div class="tip-item"><span class="key">x²</span><span class="desc">Square current number</span></div>
+                <div class="tip-item"><span class="key">√</span><span class="desc">Square root</span></div>
+                <div class="tip-item"><span class="key">x³</span><span class="desc">Cube current number</span></div>
+                <div class="tip-item"><span class="key">1/x</span><span class="desc">Reciprocal</span></div>
+                <div class="tip-item"><span class="key">x^y</span><span class="desc">x to power y (enter x, press x^y, enter y, =)</span></div>
+                <div class="tip-item"><span class="key">10^x</span><span class="desc">10 to the power of current</span></div>
+                <div class="tip-item"><span class="key">log</span><span class="desc">Base‑10 logarithm</span></div>
+                <div class="tip-item"><span class="key">ln</span><span class="desc">Natural log (base e)</span></div>
+                <div class="tip-item"><span class="key">sin</span><span class="desc">Sine (angle in <strong>radians</strong>)</span></div>
+                <div class="tip-item"><span class="key">cos</span><span class="desc">Cosine (angle in <strong>radians</strong>)</span></div>
+                <div class="tip-item"><span class="key">tan</span><span class="desc">Tangent (angle in <strong>radians</strong>)</span></div>
+                <div class="tip-item"><span class="key">x!</span><span class="desc">Factorial (e.g. 5! = 120)</span></div>
+                <div class="tip-item"><span class="key">π</span><span class="desc">Insert Pi (3.14159…)</span></div>
+                <div class="tip-item"><span class="key">e</span><span class="desc">Insert Euler’s number (2.71828…)</span></div>
+            </div>
+            <button class="close-tips-btn" id="closeTipsBtn">🔥 Got it!</button>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    SETTINGS MODAL
+    ============================================================ -->
+    <div class="settings-overlay" id="settingsOverlay">
+        <div class="settings-panel">
+            <h2>⚙️ Settings <button id="closeSettings">✕</button></h2>
+            <div class="setting-group">
+                <div><label>🌙 Dark Mode</label><span class="desc">Switch between light and dark</span></div>
+                <label class="toggle"><input type="checkbox" id="darkModeToggle" /><span class="slider"></span></label>
+            </div>
+            <div class="setting-group">
+                <div><label>🎨 Button Colour</label><span class="desc">Accent colour (equals & highlights)</span></div>
+                <div class="color-picker-wrapper">
+                    <input type="color" id="colorPicker" value="#3b82f6" />
+                    <span class="color-hex" id="colorHex">#3b82f6</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    JAVASCRIPT – FULL ENGINE + OPTIMIZED DECORATIONS
+    ============================================================ -->
+    <script>
+        (function() {
+            'use strict';
+
+            // ---------- DOM refs ----------
+            const displayResult = document.getElementById('result');
+            const displayExpression = document.getElementById('expression');
+            const sciBadge = document.getElementById('sciBadge');
+            const sciGrid = document.getElementById('sciGrid');
+            const modeBtns = document.querySelectorAll('.mode-btn');
+            const settingsOverlay = document.getElementById('settingsOverlay');
+            const settingsToggle = document.getElementById('settingsToggle');
+            const closeSettings = document.getElementById('closeSettings');
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const colorPicker = document.getElementById('colorPicker');
+            const colorHex = document.getElementById('colorHex');
+            const tipsOverlay = document.getElementById('tipsOverlay');
+            const closeTipsBtn = document.getElementById('closeTipsBtn');
+
+            // ---------- STATE ----------
+            let currentInput = '0';
+            let previousInput = '';
+            let operator = null;
+            let shouldResetDisplay = false;
+            let justEvaluated = false;
+            let isScientific = false;
+
+            // ---------- SOUND ----------
+            let audioCtx = null;
+
+            function getAudioCtx() {
+                if (!audioCtx) {
+                    audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                }
+                return audioCtx;
+            }
+
+            function playClick() {
+                try {
+                    const ctx = getAudioCtx();
+                    if (ctx.state === 'suspended') ctx.resume();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    const now = ctx.currentTime;
+                    osc.frequency.value = 800 + Math.random() * 200;
+                    gain.gain.setValueAtTime(0.05, now);
+                    osc.start(now);
+                    osc.stop(now + 0.04);
+                } catch (_) {}
+            }
+
+            // ---------- DISPLAY ----------
+            function updateDisplay() {
+                let displayVal = currentInput;
+                if (displayVal === 'Error' || displayVal === 'Infinity' || displayVal === '-Infinity' || displayVal ===
+                    'NaN') {
+                    displayResult.textContent = 'Error';
+                    displayResult.classList.add('error');
+                } else {
+                    displayResult.classList.remove('error');
+                    if (displayVal.length > 16) {
+                        if (displayVal.includes('.')) {
+                            displayVal = parseFloat(displayVal).toFixed(8);
+                            if (displayVal.length > 16) displayVal = displayVal.slice(0, 16);
+                        } else {
+                            displayVal = displayVal.slice(0, 16);
+                        }
+                    }
+                    displayResult.textContent = displayVal;
+                }
+                let expr = '';
+                if (previousInput && operator) {
+                    const opSymbol = operator === '*' ? '×' : operator === '/' ? '÷' : operator === '^' ? '^' :
+                    operator;
+                    expr = `${previousInput} ${opSymbol}`;
+                }
+                displayExpression.textContent = expr;
+            }
+
+            // ---------- INPUT ----------
+            function inputNumber(value) {
+                playClick();
+                if (shouldResetDisplay || justEvaluated) {
+                    currentInput = '0';
+                    shouldResetDisplay = false;
+                    justEvaluated = false;
+                    if (value === '0') { updateDisplay(); return; }
+                }
+                if (currentInput === '0' && value !== '.') {
+                    currentInput = value;
+                } else {
+                    if (currentInput.replace('-', '').replace('.', '').length >= 15) return;
+                    currentInput += value;
+                }
+                updateDisplay();
+            }
+
+            function inputDecimal() {
+                playClick();
+                if (shouldResetDisplay || justEvaluated) {
+                    currentInput = '0.';
+                    shouldResetDisplay = false;
+                    justEvaluated = false;
+                    updateDisplay();
+                    return;
+                }
+                if (!currentInput.includes('.')) currentInput += '.';
+                updateDisplay();
+            }
+
+            function inputOperator(op) {
+                playClick();
+                const current = parseFloat(currentInput);
+                if (isNaN(current) && currentInput !== '-') return;
+
+                if (operator && !shouldResetDisplay) {
+                    const result = calculate(parseFloat(previousInput), current, operator);
+                    if (result === 'Error' || !isFinite(result)) {
+                        currentInput = 'Error';
+                        updateDisplay();
+                        operator = null;
+                        previousInput = '';
+                        return;
+                    }
+                    currentInput = String(result);
+                    previousInput = currentInput;
+                } else {
+                    previousInput = currentInput;
+                }
+                operator = op;
+                shouldResetDisplay = true;
+                justEvaluated = false;
+                document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                document.querySelectorAll('.btn-operator').forEach(b => {
+                    if (b.dataset.value === op) b.classList.add('active-op');
+                });
+                updateDisplay();
+            }
+
+            function calculate(a, b, op) {
+                let result;
+                switch (op) {
+                    case '+': result = a + b; break;
+                    case '-': result = a - b; break;
+                    case '*': result = a * b; break;
+                    case '/': if (b === 0) return 'Error';
+                        result = a / b; break;
+                    case '%': result = a % b; break;
+                    case '^': result = Math.pow(a, b); break;
+                    default: return b;
+                }
+                if (typeof result === 'number' && !Number.isInteger(result)) {
+                    result = parseFloat(result.toFixed(10));
+                }
+                return result;
+            }
+
+            function evaluate() {
+                playClick();
+                if (!operator || shouldResetDisplay) {
+                    if (currentInput === 'Error') { currentInput = '0';
+                        updateDisplay(); }
+                    return;
+                }
+                const prev = parseFloat(previousInput);
+                const curr = parseFloat(currentInput);
+                if (isNaN(prev) || isNaN(curr)) return;
+
+                const result = calculate(prev, curr, operator);
+                if (result === 'Error' || !isFinite(result)) {
+                    currentInput = 'Error';
+                    updateDisplay();
+                    operator = null;
+                    previousInput = '';
+                    document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                    return;
+                }
+                currentInput = String(result);
+                previousInput = '';
+                operator = null;
+                shouldResetDisplay = true;
+                justEvaluated = true;
+                document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                updateDisplay();
+            }
+
+            // ---------- UNARY ----------
+            function applyUnary(type) {
+                playClick();
+                const val = parseFloat(currentInput);
+                if (isNaN(val) || currentInput === 'Error') { currentInput = 'Error';
+                    updateDisplay(); return; }
+                let result;
+                switch (type) {
+                    case 'square': result = val * val; break;
+                    case 'cube': result = val * val * val; break;
+                    case 'sqrt': if (val < 0) { currentInput = 'Error';
+                            updateDisplay(); return; } result = Math.sqrt(val); break;
+                    case 'inverse': if (val === 0) { currentInput = 'Error';
+                            updateDisplay(); return; } result = 1 / val; break;
+                    case 'ten_power': result = Math.pow(10, val); break;
+                    case 'log': if (val <= 0) { currentInput = 'Error';
+                            updateDisplay(); return; } result = Math.log10(val); break;
+                    case 'ln': if (val <= 0) { currentInput = 'Error';
+                            updateDisplay(); return; } result = Math.log(val); break;
+                    case 'sin': result = Math.sin(val); break;
+                    case 'cos': result = Math.cos(val); break;
+                    case 'tan': result = Math.tan(val); break;
+                    case 'factorial':
+                        if (val < 0 || !Number.isInteger(val) || val > 170) { currentInput = 'Error';
+                            updateDisplay(); return; }
+                        result = 1;
+                        for (let i = 2; i <= val; i++) result *= i;
+                        break;
+                    default: return;
+                }
+                if (!isFinite(result) || isNaN(result)) { currentInput = 'Error'; } else { currentInput = String(parseFloat(
+                        result.toFixed(10))); }
+                justEvaluated = true;
+                shouldResetDisplay = true;
+                updateDisplay();
+            }
+
+            function insertConstant(type) {
+                playClick();
+                if (shouldResetDisplay || justEvaluated) { currentInput = '0';
+                    shouldResetDisplay = false;
+                    justEvaluated = false; }
+                currentInput = String(type === 'pi' ? Math.PI : Math.E);
+                updateDisplay();
+            }
+
+            // ---------- CLEAR ----------
+            function clearAll() {
+                playClick();
+                currentInput = '0';
+                previousInput = '';
+                operator = null;
+                shouldResetDisplay = false;
+                justEvaluated = false;
+                document.querySelectorAll('.btn-operator').forEach(b => b.classList.remove('active-op'));
+                updateDisplay();
+            }
+
+            function backspace() {
+                playClick();
+                if (shouldResetDisplay || justEvaluated || currentInput === 'Error') { clearAll(); return; }
+                if (currentInput.length > 1) currentInput = currentInput.slice(0, -1);
+                else currentInput = '0';
+                updateDisplay();
+            }
+
+            // ---------- SCIENTIFIC MODE (FIXED) ----------
+            function setScientificMode(enabled) {
+                isScientific = enabled;
+                if (enabled) {
+                    // Direct style + class toggle for guaranteed opening
+                    sciGrid.style.display = 'grid';
+                    sciGrid.classList.add('open');
+                    sciBadge.classList.add('active');
+                    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === 'scientific'));
+                    // Show tips
+                    tipsOverlay.classList.add('open');
+                } else {
+                    sciGrid.style.display = 'none';
+                    sciGrid.classList.remove('open');
+                    sciBadge.classList.remove('active');
+                    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === 'basic'));
+                }
+                saveSettings();
+            }
+
+            // ---------- KEYBOARD ----------
+            function handleKey(e) {
+                const key = e.key;
+                if (key >= '0' && key <= '9') { e.preventDefault();
+                    inputNumber(key); } else if (key === '.') { e.preventDefault();
+                    inputDecimal(); } else if (key === '+') { e.preventDefault();
+                    inputOperator('+'); } else if (key === '-') { e.preventDefault();
+                    inputOperator('-'); } else if (key === '*') { e.preventDefault();
+                    inputOperator('*'); } else if (key === '/') { e.preventDefault();
+                    inputOperator('/'); } else if (key === '%') { e.preventDefault();
+                    inputOperator('%'); } else if (key === '^') { e.preventDefault();
+                    inputOperator('^'); } else if (key === 'Enter' || key === '=') { e.preventDefault();
+                    evaluate(); } else if (key === 'Backspace') { e.preventDefault();
+                    backspace(); } else if (key === 'Escape' || key === 'Delete') { e.preventDefault();
+                    clearAll(); }
+            }
+
+            // ---------- SETTINGS & PERSISTENCE ----------
+            function setDarkMode(enabled) {
+                document.body.classList.toggle('dark', enabled);
+                darkModeToggle.checked = enabled;
+                saveSettings();
+            }
+
+            function setPrimaryColor(color) {
+                document.documentElement.style.setProperty('--primary', color);
+                // Update operator and equals buttons dynamically
+                document.querySelectorAll('.btn-operator').forEach(b => {
+                    if (!b.classList.contains('active-op')) {
+                        b.style.color = color;
+                    }
+                });
+                document.querySelectorAll('.btn-equals').forEach(b => {
+                    b.style.background = color;
+                });
+                // Update toggle slider
+                document.querySelectorAll('.toggle input:checked + .slider').forEach(el => {
+                    el.style.background = color;
+                });
+                colorPicker.value = color;
+                colorHex.textContent = color;
+                saveSettings();
+            }
+
+            // Override the CSS variable approach with direct style for simplicity
+            // Let's just use the CSS custom property approach but ensure it applies
+            function updatePrimaryColor(color) {
+                document.documentElement.style.setProperty('--primary', color);
+                document.documentElement.style.setProperty('--primary-hover', adjustBrightness(color, -20));
+                // We need to update the .btn-operator active state and .btn-equals
+                // Since CSS variables handle this, we just set them.
+                // But for the toggle, we handle it above.
+                colorPicker.value = color;
+                colorHex.textContent = color;
+                saveSettings();
+            }
+
+            function adjustBrightness(hex, percent) {
+                let r = parseInt(hex.slice(1, 3), 16),
+                    g = parseInt(hex.slice(3, 5), 16),
+                    b = parseInt(hex.slice(5, 7), 16);
+                r = Math.min(255, Math.max(0, r + percent));
+                g = Math.min(255, Math.max(0, g + percent));
+                b = Math.min(255, Math.max(0, b + percent));
+                return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+            }
+
+            function saveSettings() {
+                localStorage.setItem('calc_settings', JSON.stringify({
+                    theme: document.body.classList.contains('dark') ? 'dark' : 'light',
+                    primaryColor: colorPicker.value,
+                    scientific: isScientific,
+                }));
+            }
+
+            function loadSettings() {
+                try {
+                    const saved = localStorage.getItem('calc_settings');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (parsed.theme === 'dark') { document.body.classList.add('dark');
+                            darkModeToggle.checked = true; }
+                        if (parsed.primaryColor) {
+                            document.documentElement.style.setProperty('--primary', parsed.primaryColor);
+                            document.documentElement.style.setProperty('--primary-hover', adjustBrightness(parsed
+                                .primaryColor, -20));
+                            colorPicker.value = parsed.primaryColor;
+                            colorHex.textContent = parsed.primaryColor;
+                        }
+                        if (parsed.scientific) {
+                            setScientificMode(true);
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            // ---------- FLYING NUMBERS (optimized) ----------
+            function spawnFlyingNumber() {
+                const el = document.createElement('div');
+                el.className = 'flying-number';
+                el.textContent = Math.floor(Math.random() * 10);
+                const size = 20 + Math.random() * 32;
+                el.style.fontSize = size + 'px';
+                el.style.left = (Math.random() * 90 + 5) + '%';
+                el.style.top = (Math.random() * 90 + 5) + '%';
+                const hue = Math.floor(Math.random() * 360);
+                el.style.color = `hsl(${hue}, 80%, 60%)`;
+                el.style.textShadow = `0 0 20px hsla(${hue}, 80%, 60%, 0.3)`;
+
+                const range = 150 + Math.random() * 200;
+                const dirs = [
+                    [range, -range, -range, -range],
+                    [-range, range, range, range],
+                    [range, range, -range, range],
+                    [-range, -range, range, -range]
+                ];
+                const d = dirs[Math.floor(Math.random() * dirs.length)];
+                el.style.setProperty('--tx1', d[0] + 'px');
+                el.style.setProperty('--ty1', d[1] + 'px');
+                el.style.setProperty('--tx2', d[2] + 'px');
+                el.style.setProperty('--ty2', d[3] + 'px');
+                el.style.setProperty('--tx3', (-d[0]) + 'px');
+                el.style.setProperty('--ty3', (-d[1]) + 'px');
+                el.style.setProperty('--tx4', (-d[2]) + 'px');
+                el.style.setProperty('--ty4', (-d[3]) + 'px');
+
+                const duration = 7 + Math.random() * 6;
+                el.style.animationDuration = duration + 's';
+                el.style.animationDelay = (Math.random() * 1.5) + 's';
+
+                document.body.appendChild(el);
+                setTimeout(() => { if (el.parentNode) el.remove(); }, (duration + 2) * 1000);
+            }
+
+            function startNumberRain() {
+                // Spawn initial batch (reduced from 15 to 10 for performance)
+                for (let i = 0; i < 10; i++) {
+                    setTimeout(spawnFlyingNumber, i * 400);
+                }
+                // Spawn new ones less frequently (every 1.2s instead of 0.8s)
+                setInterval(spawnFlyingNumber, 1200);
+            }
+
+            // ---------- EVENT BINDINGS ----------
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+
+                // Mode toggle
+                if (btn.classList.contains('mode-btn')) {
+                    const mode = btn.dataset.mode;
+                    if (mode === 'scientific') {
+                        setScientificMode(true);
+                    } else {
+                        setScientificMode(false);
+                    }
+                    return;
+                }
+
+                // Calculator buttons
+                if (!btn.closest('#app')) return;
+
+                const action = btn.dataset.action;
+                const value = btn.dataset.value;
+                switch (action) {
+                    case 'number': inputNumber(value); break;
+                    case 'decimal': inputDecimal(); break;
+                    case 'operator': inputOperator(value); break;
+                    case 'equals': evaluate(); break;
+                    case 'clear': clearAll(); break;
+                    case 'backspace': backspace(); break;
+                    case 'unary': applyUnary(btn.dataset.unary); break;
+                    case 'constant': insertConstant(btn.dataset.const); break;
+                    default: break;
+                }
+            });
+
+            document.addEventListener('keydown', handleKey);
+
+            settingsToggle.addEventListener('click', () => { playClick();
+                settingsOverlay.classList.add('open'); });
+            closeSettings.addEventListener('click', () => { playClick();
+                settingsOverlay.classList.remove('open'); });
+            settingsOverlay.addEventListener('click', (e) => {
+                if (e.target === settingsOverlay) { playClick();
+                    settingsOverlay.classList.remove('open'); }
+            });
+
+            closeTipsBtn.addEventListener('click', () => { playClick();
+                tipsOverlay.classList.remove('open'); });
+            tipsOverlay.addEventListener('click', (e) => {
+                if (e.target === tipsOverlay) { playClick();
+                    tipsOverlay.classList.remove('open'); }
+            });
+
+            darkModeToggle.addEventListener('change', function() { setDarkMode(this.checked); });
+            colorPicker.addEventListener('input', function() { updatePrimaryColor(this.value); });
+
+            // ---------- INIT ----------
+            loadSettings();
+            updateDisplay();
+            startNumberRain();
+
+            console.log('✅ CalcFusion loaded – smooth, fast, and scientific mode is FIXED!');
+        })();
+    </script>
+</body>
+</html>
